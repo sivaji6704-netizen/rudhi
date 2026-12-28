@@ -1,0 +1,43 @@
+name: Build RUDHI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android
+        uses: android-actions/setup-android@v3
+
+      - name: Find and build Android project
+        run: |
+          WRAPPER=$(find . -type f -name gradlew -not -path '*/.git/*' | head -n 1)
+          if [ -z "$WRAPPER" ]; then
+            echo "ERROR: Gradle wrapper (gradlew) not found."
+            exit 1
+          fi
+          chmod +x "$WRAPPER"
+          cd "$(dirname "$WRAPPER")"
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RUDHI-APK
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
